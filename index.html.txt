@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coffee Efficiency Score Calculator</title>
+  <style>
+    :root {
+      --primary: #5D4037;
+      --accent: #8D6E63;
+      --light: #D7CCC8;
+      --success: #4CAF50;
+      --warning: #FF9800;
+      --danger: #F44336;
+      --text: #333;
+      --bg: #fff;
+      --shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .calculator-container {
+      max-width: 500px;
+      margin: 20px auto;
+      padding: 24px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 520px) {
+      .calculator-container {
+        margin: 10px;
+        padding: 16px;
+      }
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .subhead {
+      font-size: 16px;
+      color: var(--accent);
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .prefix-input {
+      position: relative;
+    }
+
+    .prefix-input span {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #666;
+    }
+
+    .prefix-input input {
+      padding-left: 30px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #4E342E;
+    }
+
+    .btn-secondary {
+      background: var(--light);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #c2b4a9;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .score-display {
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .score-value {
+      font-size: 64px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 10px 0;
+    }
+
+    .score-tier {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .tier-drain { color: var(--danger); }
+    .tier-standard { color: var(--warning); }
+    .tier-high { color: var(--success); }
+
+    .breakdown {
+      background: #f9f9f9;
+      padding: 16px;
+      border-radius: 12px;
+      margin: 20px 0;
+    }
+
+    .breakdown-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .breakdown-total {
+      font-weight: 700;
+      border-top: 1px solid #eee;
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+
+    .error {
+      color: var(--danger);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator-container">
+    <!-- STEP 1: INPUT FORM -->
+    <div id="inputForm">
+      <h1>What's Your Office Coffee Really Costing You?</h1>
+      <p class="subhead">Find Your Score in 60 Seconds.</p>
+
+      <form id="calculatorForm">
+        <!-- Contact Fields -->
+        <div class="form-group">
+          <label for="name">Full Name *</label>
+          <input type="text" id="name" required placeholder="Your Name" />
+          <div class="error" id="nameError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address *</label>
+          <input type="email" id="email" required placeholder="your.email@company.com" />
+          <div class="error" id="emailError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="company">Company Name *</label>
+          <input type="text" id="company" required placeholder="Your Company" />
+          <div class="error" id="companyError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="title">Job Title *</label>
+          <input type="text" id="title" required placeholder="e.g., Office Manager, CEO" />
+          <div class="error" id="titleError"></div>
+        </div>
+
+        <!-- Calculator Fields -->
+        <div class="form-group">
+          <label for="employees">Number of Employees *</label>
+          <input type="number" id="employees" min="1" required placeholder="e.g., 25" />
+          <div class="error" id="employeesError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="hourlyRate">Average Loaded Hourly Rate *</label>
+          <select id="hourlyRate" required>
+            <option value="">Select rate</option>
+            <option value="$35 / hr">$35 / hr</option>
+            <option value="$45 / hr">$45 / hr</option>
+            <option value="$55 / hr">$55 / hr</option>
+            <option value="$65 / hr">$65 / hr</option>
+            <option value="$75+ / hr">$75+ / hr</option>
+          </select>
+          <div class="error" id="rateError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="coffeeBehavior">How often do employees leave for coffee? *</label>
+          <select id="coffeeBehavior" required>
+            <option value="">Select frequency</option>
+            <option value="Rarely or never">Rarely or never</option>
+            <option value="A few times a week">A few times a week</option>
+            <option value="Daily, but not everyone">Daily, but not everyone</option>
+            <option value="It's a constant stream">It's a constant stream</option>
+          </select>
+          <div class="error" id="behaviorError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="monthlyBudget">Monthly Budget (Optional)</label>
+          <div class="prefix-input">
+            <span>$</span>
+            <input type="number" id="monthlyBudget" placeholder="e.g., 400" min="0" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Calculate Your Score & See Results</button>
+      </form>
+    </div>
+
+    <!-- STEP 2: LOADING STATE -->
+    <div id="loading" class="hidden">
+      <div class="loading">Calculating and Saving Your Results...</div>
+    </div>
+
+    <!-- STEP 3: RESULTS DISPLAY -->
+    <div id="results" class="hidden">
+      <div class="score-display">
+        <div>Your Coffee Efficiency Score</div>
+        <div class="score-value" id="finalScore">0.0</div>
+        <div class="score-tier" id="scoreTier"></div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-item">
+          <span>Estimated Monthly Productivity Loss:</span>
+          <span id="productivityLoss">$0</span>
+        </div>
+        <div class="breakdown-item" id="budgetLine">
+          <span>+ Your Current Coffee Budget:</span>
+          <span id="budgetAmount">$0</span>
+        </div>
+        <div class="breakdown-item breakdown-total">
+          <span>= Total Monthly Impact:</span>
+          <span id="totalImpact">$0</span>
+        </div>
+      </div>
+
+      <a href="https://calendly.com/your-link" target="_blank" class="btn btn-primary">
+        Book Your Free SVR Deep Dive
+      </a>
+      <button id="recalculateBtn" class="btn btn-secondary" style="margin-top: 12px;">
+        Recalculate
+      </button>
+    </div>
+
+    <!-- STEP 4: ERROR STATE -->
+    <div id="error" class="hidden">
+      <div class="error" style="text-align: center; margin: 20px 0;">
+        We couldn't save your results. Please try again or email us directly at info@yourcompany.com.
+      </div>
+      <button id="tryAgainBtn" class="btn btn-secondary">Try Again</button>
+    </div>
+  </div>
+
+  <script>
+    // ===== CONFIGURATION =====
+    // Replace with your Google Apps Script Web App URL
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/YOUR_WEB_APP_ID/exec";
+
+    // ===== CALCULATION LOGIC =====
+    const timeRetained = 0.2;
+    const productivityYield = 0.5;
+    const cupsPerDay = 1.8;
+    const workDaysPerMonth = 20;
+
+    const behaviorMap = {
+      "Rarely or never": 0.1,
+      "A few times a week": 0.25,
+      "Daily, but not everyone": 0.4,
+      "It's a constant stream": 0.6
+    };
+
+    const rateMap = {
+      "$35 / hr": 35,
+      "$45 / hr": 45,
+      "$55 / hr": 55,
+      "$65 / hr": 65,
+      "$75+ / hr": 75
+    };
+
+    // ===== DOM ELEMENTS =====
+    const inputForm = document.getElementById('inputForm');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const errorDiv = document.getElementById('error');
+    const form = document.getElementById('calculatorForm');
+
+    // ===== FORM SUBMISSION =====
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!validateForm()) return;
+
+      // Show loading
+      inputForm.classList.add('hidden');
+      loading.classList.remove('hidden');
+
+      // Get values
+      const formData = new FormData(form);
+      const name = formData.get('name').trim();
+      const email = formData.get('email').trim();
+      const company = formData.get('company').trim();
+      const title = formData.get('title').trim();
+      const employees = parseInt(formData.get('employees'));
+      const hourlyRate = formData.get('hourlyRate');
+      const coffeeBehavior = formData.get('coffeeBehavior');
+      const monthlyBudget = formData.get('monthlyBudget') ? parseFloat(formData.get('monthlyBudget')) : 0;
+
+      // Calculate score
+      const numberOfLeakers = employees * behaviorMap[coffeeBehavior];
+      const productivityLoss = numberOfLeakers * timeRetained * rateMap[hourlyRate] * productivityYield * cupsPerDay * workDaysPerMonth;
+      const totalCost = productivityLoss + monthlyBudget;
+      const impliedSVR = totalCost / (monthlyBudget || 1);
+      const finalScore = parseFloat((impliedSVR * 1.2).toFixed(1));
+
+      // Prepare data for Google Sheets
+      const data = {
+        timestamp: new Date().toISOString(),
+        name,
+        email,
+        company,
+        title,
+        employees,
+        hourlyRate,
+        coffeeBehavior,
+        monthlyBudget: monthlyBudget || 0,
+        calculatedScore: finalScore,
+        productivityLoss: Math.round(productivityLoss),
+        totalImpact: Math.round(totalCost)
+      };
+
+      // Send to Google Sheets
+      try {
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors', // Required for Google Apps Script
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        // Show results (even if no-cors hides response)
+        showResults(data);
+      } catch (err) {
+        console.error('Submission failed:', err);
+        showError();
+      }
+    });
+
+    // ===== VALIDATION =====
+    function validateForm() {
+      let isValid = true;
+      const fields = ['name', 'email', 'company', 'title', 'employees', 'hourlyRate', 'coffeeBehavior'];
+
+      // Clear errors
+      fields.forEach(field => {
+        document.getElementById(field + 'Error').textContent = '';
+      });
+
+      // Validate required fields
+      fields.forEach(field => {
+        const el = document.getElementById(field);
+        if (!el.value.trim()) {
+          document.getElementById(field + 'Error').textContent = 'This field is required';
+          isValid = false;
+        }
+      });
+
+      // Validate email format
+      const email = document.getElementById('email').value;
+      if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+        document.getElementById('emailError').textContent = 'Please enter a valid email';
+        isValid = false;
+      }
+
+      // Validate employees > 0
+      const employees = parseInt(document.getElementById('employees').value);
+      if (isNaN(employees) || employees < 1) {
+        document.getElementById('employeesError').textContent = 'Must be at least 1';
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    // ===== RESULTS DISPLAY =====
+    function showResults(data) {
+      loading.classList.add('hidden');
+
+      // Set score
+      document.getElementById('finalScore').textContent = data.calculatedScore;
+
+      // Set tier message
+      const tierEl = document.getElementById('scoreTier');
+      if (data.calculatedScore < 2.0) {
+        tierEl.textContent = "Productivity Drain: Your coffee habit is costing you more than it's worth.";
+        tierEl.className = "score-tier tier-drain";
+      } else if (data.calculatedScore <= 3.5) {
+        tierEl.textContent = "Industry Standard: You're breaking even, but leaving money on the table.";
+        tierEl.className = "score-tier tier-standard";
+      } else {
+        tierEl.textContent = "High Performance: Your coffee is a net asset.";
+        tierEl.className = "score-tier tier-high";
+      }
+
+      // Set financial breakdown
+      document.getElementById('productivityLoss').textContent = `$${data.productivityLoss.toLocaleString()}`;
+      
+      const budgetLine = document.getElementById('budgetLine');
+      const budgetAmount = document.getElementById('budgetAmount');
+      const totalImpact = document.getElementById('totalImpact');
+      
+      if (data.monthlyBudget > 0) {
+        budgetLine.classList.remove('hidden');
+        budgetAmount.textContent = `$${data.monthlyBudget.toLocaleString()}`;
+      } else {
+        budgetLine.classList.add('hidden');
+      }
+      
+      totalImpact.textContent = `$${data.totalImpact.toLocaleString()}`;
+
+      // Show results
+      results.classList.remove('hidden');
+    }
+
+    // ===== ERROR HANDLING =====
+    function showError() {
+      loading.classList.add('hidden');
+      errorDiv.classList.remove('hidden');
+    }
+
+    // ===== RESET FUNCTIONALITY =====
+    document.getElementById('recalculateBtn').addEventListener('click', () => {
+      results.classList.add('hidden');
+      inputForm.classList.remove('hidden');
+      form.reset();
+    });
+
+    document.getElementById('tryAgainBtn').addEventListener('click', () => {
+      errorDiv.classList.add('hidden');
+      inputForm.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
